@@ -33,6 +33,9 @@ Verified on the phone with RAM-only `fastboot boot`:
 - The loader log comes back through the `rawdump` partition; auto-return to Android works.
 - USB OTG host works with boot arg `otg=3`: an OTG keyboard types at the shell and a USB mouse
   moves the pointer and clicks.
+- USB device mode works with boot arg `usb=2` (test boot; never together with `otg`): CDC-ECM
+  `ue0` at 192.168.7.2/24, live console over UDP to 192.168.7.1:5140, raw console shell on TCP
+  2323. Host helper: workspace `workbench/usbdebug.sh`. This is not the Android ADB protocol.
 
 Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
 
@@ -42,7 +45,7 @@ Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap reg
 - Panel resolution, touch controller, fingerprint variant and other live-only values still need
   checks against the live phone capture.
 - No native drivers yet for display/backlight, touch, buttons, thermal/cpufreq, storage, GPU,
-  radio, audio, camera, sensors or modem.
+  radio, audio, camera, sensors or modem. Real ADB protocol / `adbd` is not implemented.
 
 ## Contents
 

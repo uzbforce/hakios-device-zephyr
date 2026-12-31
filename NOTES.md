@@ -132,5 +132,27 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
   `loader_return_after`, `return_fast`): USB input works and the USB log lines no longer
   print on the screen. `otg_debug=1` still turns the screen logs on when needed.
 - Keyboard/mouse USB input is a bring-up and shell tool. Reboot from the shell:
-  `sysctl kern.hakios.restart_phone=1`. Next big item: DWC3 device mode for ADB-like USB
-  debugging under XNU, and the remaining bring-up drivers.
+  `sysctl kern.hakios.restart_phone=1`. Next big item: the remaining bring-up drivers.
+
+## USB device mode / console debugging (2026-12-31, works on the phone)
+
+- New kernel file `drivers/board/usb_device_zephyr.c` (called from `drivers.c` before the host
+  driver), adapted from `ios-sapphire`'s `sweet_usb.c` CDC-ECM patches with the zephyr GCC/DWC3
+  addresses from `usb_host_zephyr.c`. `bsd/conf/files` is patched in `kernel/patches/0001-build.patch`;
+  `arch/arm64/kernel/loader_return.c` feeds the console ring.
+- Boot gate: `usb=2` starts the DWC3 CDC-ECM gadget; `usb=1` only probes (no writes); absent or
+  `usb=0` is off. `otg=` selects host mode; if both `usb` and `otg` are nonzero, neither USB mode
+  starts and the device log prints the conflict once. Normal image keeps `otg=3`.
+- Link: phone `ue0` = 192.168.7.2/24, host must be 192.168.7.1/24 (fixed USB Ethernet MACs from the
+  gadget descriptor). Host helper in the workspace: `workbench/usbdebug.sh {net,log,shell,status}`.
+  Host firewall (UFW default DROP) needs a temporary allow rule on the USB interface, removed
+  after the test.
+- Channels: kernel console ring (256 KiB) streams as UDP datagrams to 192.168.7.1:5140; a new
+  UDP reader gets the last 64 KiB first. TCP 192.168.7.2:2323 is a raw console shell
+  (`cons_cinput()`); `usblog=0` and `usbshell=0` disable the channels; `usb_debug=1` adds
+  per-event logs.
+- Verified on the phone with test args `usb=2 loader_return_after=90 return_fast=1`: CDC-ECM
+  enumerated (`1209:0001`), `usbdev: ue0 192.168.7.2/24 up`, host ping 3/3, UDP log captured boot
+  and shell output, TCP `ls /`, `echo FINAL_SHELL_OK` and `ps` returned correct console output;
+  quiet build had 0 `usbdev: event` lines. This is an ADB-like console channel, not the ADB
+  protocol. Normal boot args in `config.plist` were restored to `... bootcpu=4 otg=3`.
