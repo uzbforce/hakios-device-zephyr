@@ -1,0 +1,120 @@
+# HakiOS device package — Xiaomi Redmi Note 17 4G (`zephyr` / `p19a`)
+
+> **Made with AI.** This project is built with AI coding agents, with human direction and testing
+> on the phone. AI writes most of the code, documentation and commits. A person reviews the work
+> and runs the phone tests. Do not trust a claim until a build, a test or a phone log shows it.
+
+| | |
+| --- | --- |
+| Device | Xiaomi Redmi Note 17 4G (`p19a`, `p19al` without NFC; `p19ae`/`p19ap` with NFC) |
+| SoC | Qualcomm SM6225-AF, code name **khaje** (marketed "Snapdragon 6s 4G Gen 2"; `ro.board.platform=bengal` is misleading) |
+| Package | `zephyr` (`name = "zephyr"`, `soc = "sm6225"`) |
+| Kernel | [`uzbforce/hxnu-mainline-kernel`](https://github.com/uzbforce/hxnu-mainline-kernel), branch `zephyr` |
+| Workspace | [`uzbforce/hakios-zephyr`](https://github.com/uzbforce/hakios-zephyr) |
+| State | **In use for RAM boots.** The phone boots this package with the `zephyr` kernel to the OpenCore menu and shell on one Cortex-A73. Many hardware values are still draft. |
+
+## What this repository is
+
+This is the **device package** for a native HakiOS (XNU + Darwin) port to the Redmi Note 17 4G.
+It holds only the data and notes for this one phone. The kernel, loader, drivers and boot tools
+are in the kernel repository; nothing of them is copied here.
+
+The package is read by the HakiOS kernel tools (`tools/device.py`, `tools/boards.py`). The kernel
+build uses it to make one board table and one loader table, and the loader picks the `zephyr` row
+at boot by the phone's name.
+
+## Current state (2026-12-31)
+
+Verified on the phone with RAM-only `fastboot boot`:
+
+- The loader starts the kernel on the first Cortex-A73 (core 4, MPIDR `0x100`) with 16K pages.
+- The kernel reaches XNU, loads `/sbin/launchd`, shows the OpenCore boot menu, runs `startup.sh`
+  and reaches the console shell prompt `#`.
+- The loader log comes back through the `rawdump` partition; auto-return to Android works.
+- USB OTG host works with boot arg `otg=3`: an OTG keyboard types at the shell and a USB mouse
+  moves the pointer and clicks.
+
+Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
+
+- `features = <>`: no hardware feature is enabled in this package yet.
+- `backlight { type = "soft" }`: display backlight is a software dim; three clock offsets are
+  still missing in `soc.dtsi`.
+- Panel resolution, touch controller, fingerprint variant and other live-only values still need
+  checks against the live phone capture.
+- No native drivers yet for display/backlight, touch, buttons, thermal/cpufreq, storage, GPU,
+  radio, audio, camera, sensors or modem.
+
+## Contents
+
+| Path | What it is |
+| --- | --- |
+| `board.dts` | What this phone has and where: panel, buttons, mic, loader framebuffer and boot args |
+| `soc.dtsi` | Where the SM6225 blocks are (GIC, UFS, clocks, display, pins, SPMI, TSENS, cpufreq, platform) |
+| `NOTES.md` | Working notes: where every value came from, phone results, open questions |
+| `BUILDING.md` | How the kernel tools build and run a phone package |
+| `CONTRIBUTING.md` | How to send a fix or a new value as a pull request |
+| `AGENTS.md` | Rules for AI sessions, including when to commit and push or open a pull request |
+| `LICENSE` | MIT licence |
+| `.github/workflows/check.yml` | CI: brings the package into the kernel branch and validates it |
+
+## How to use it
+
+In a checkout of the kernel branch `zephyr`:
+
+```sh
+# Bring this package in (from GitHub or from a local checkout)
+tools/device.py add --from https://github.com/uzbforce/hakios-device-zephyr.git
+# or: tools/device.py add --from ../hakios-zephyr/ports/hakios-device-zephyr
+
+tools/boards.py check          # validate every board and SoC file
+tools/boards.py status zephyr  # what the phone can turn on next
+```
+
+After an edit in a local checkout, `tools/device.py update zephyr` copies it again and validates
+it. When the package is brought in from GitHub, `tools/device.py add` leaves vendor files and
+device-tree dumps behind; see `BUILDING.md` and the kernel's `Documentation/porting.md`.
+
+## How to contribute
+
+You do not need this phone to help. Good contributions:
+
+- Fill a value that is marked `TO FILL IN` in `soc.dtsi` or `board.dts`, with its source named in
+  a comment (vendor device tree, Linux driver, or a live phone capture).
+- Correct a value that is wrong on the live phone, and say how you checked it.
+- Add a note to `NOTES.md` or improve this README.
+- Report an issue with the checks or the kernel tools.
+
+Steps:
+
+1. Fork this repository and create a branch from `main`.
+2. Edit `board.dts`, `soc.dtsi`, `NOTES.md` or the docs.
+3. Test it with the kernel branch `zephyr`:
+
+   ```sh
+   tools/device.py add --from <path-to-your-checkout>
+   tools/boards.py check
+   ```
+
+4. Commit with one topic per commit. Say what you verified and what you did not.
+5. Open a pull request to `uzbforce/hakios-device-zephyr`, branch `main`. Fill in the PR
+   template. If AI helped write the change, say so.
+
+Never commit Apple files, vendor firmware, `*.dtb`/`*.dtbo`, `phone.dts`, live device-tree dumps,
+serial numbers, MAC addresses, IMEI, `fastboot getvar` output or phone logs. The package holds
+addresses and values read from those sources, with the source named in a comment — not the dumps
+themselves.
+
+Read `CONTRIBUTING.md` for the full rules and `AGENTS.md` for the rules that apply to AI sessions.
+
+## Related repositories
+
+| Repository | What it holds |
+| --- | --- |
+| [`uzbforce/hakios-zephyr`](https://github.com/uzbforce/hakios-zephyr) | Workspace: porting status, plan, hardware inventory, test matrix, capture tools, this package as a submodule |
+| [`uzbforce/hxnu-mainline-kernel`](https://github.com/uzbforce/hxnu-mainline-kernel/tree/zephyr) | Kernel fork, branch `zephyr`: loader, kernel, OpenCore/OpenDuet, USB host driver, ARMv8.0 changes |
+| [`oosexgang/hxnu-mainline-kernel`](https://github.com/oosexgang/hxnu-mainline-kernel) | Upstream HakiOS kernel (new rewritten layout; the `zephyr` branch is based on the older `af2c2899` base) |
+
+## Licence
+
+MIT. See `LICENSE`. The package format and tools come from the HakiOS project (MIT for
+`tools/`, `arch/arm64/boot/dts/` and docs; see the kernel's `NOTICE.md`).

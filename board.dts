@@ -1,0 +1,66 @@
+/dts-v1/;
+
+// Xiaomi Redmi Note 17 4G (zephyr, p19a). From the live device tree (android.dts), 2026-12-30.
+// Board renamed from OpenCore's dump name (ro.product.vendor.device=mivendor) to the phone's name, zephyr.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "zephyr";                      // what the loader puts in /chosen/darwin-board
+	description = "Xiaomi Redmi Note 17 4G";
+	soc = "sm6225";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// The panel: qcom,mdss_dsi_p19a_38_0e_0a_mp_video_dphy ("p19a 0e 0a video dphy")
+	backlight {
+		type = "soft";                 // HakiOS OpenCore: "dcs" once soc.dtsi has gcc-disp-ahb-cbcr, dispcc-mdss-gdscr, dispcc-mdss-ahb-cbcr
+		// what the panel's node says, for then:
+		// type = "dcs";
+		// panel-mode = "video";
+		// min = <5>;
+		// max = <4095>;
+		// restore = <265>;
+		// bytes = <2>;
+		// byte-order = "msb-first";
+	};
+
+	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
+	// peripheral's registers.
+	buttons {
+		pon = <0x008>;
+		pon-name = "the PM6125's power-on block";
+		volume-up = <0x0c4>;
+		volume-up-name = "GPIO5 of the PM6125";
+	};
+
+	// The touch controller's wiring, for a feature "touch-...": its reset and its interrupt are from the tree, and the serial engine it is on;
+	// the engine's clocks and votes, the bus's pins and the supplies are yours to fill in
+	// (arch/arm64/boot/dts/_template/board.dts says where each is).
+	// touch {
+		// serial-engine = <0x04a88000>;
+		// interrupt = <102>;
+		// reset = <60>;
+		// coordinates = <17280 38336>;
+	// };
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <92>;
+	};
+
+	loader {
+		fb-base = <0x5C000000>;       // the device tree's splash region
+		log-other-cpu;                // write the kernel's progress (heartbeat, log) every 2 s while it starts
+		// ramoops@48000000 in /reserved-memory (base, size, record-size, console-size, pmsg-size): with no
+		// logdump partition the loader keeps its log, and the kernel's, in the two dmesg zones; Android's
+		// pstore (/sys/fs/pstore/dmesg-ramoops-0 and -1) has them after the reset
+		ramoops = <0x48000000 0x00200000 0x00040000 0x00080000 0x00100000>;
+	};
+
+	boot {
+		fastboot-product = "zephyr";
+		cpus = <1>;
+		bootargs = "console_scale=2", "launchd_unsecure_cache=1", "bootcpu=4", "thermal=0";
+	};
+};
