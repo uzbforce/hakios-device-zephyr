@@ -11,7 +11,7 @@
 | Package | `zephyr` (`name = "zephyr"`, `soc = "sm6225"`) |
 | Kernel | [`uzbforce/hxnu-mainline-kernel`](https://github.com/uzbforce/hxnu-mainline-kernel), branch `zephyr` |
 | Workspace | [`uzbforce/hakios-zephyr`](https://github.com/uzbforce/hakios-zephyr) |
-| State | **In use for RAM boots.** The phone boots this package with the `zephyr` kernel to the OpenCore menu and shell on one Cortex-A73. Many hardware values are still draft. |
+| State | **In use for RAM boots.** The phone boots this package with the `zephyr` kernel to the OpenCore menu and shell on one Cortex-A73. Board data was checked against the live phone on 2026-12-31. |
 
 ## What this repository is
 
@@ -36,16 +36,22 @@ Verified on the phone with RAM-only `fastboot boot`:
 - USB device mode works with boot arg `usb=2` (test boot; never together with `otg`): CDC-ECM
   `ue0` at 192.168.7.2/24, live console over UDP to 192.168.7.1:5140, raw console shell on TCP
   2323. Host helper: workspace `workbench/usbdebug.sh`. This is not the Android ADB protocol.
+- Live capture (2026-12-31) confirmed the active panel `p19a_38_0e_0a_mp` (1080x2396 @120/90/60),
+  FocalTech FT3683G touch on SPI SE2, Adreno 610 v2, 4 GB RAM, and the drafted keys and framebuffer.
+- `features = "cpufreq-epss", "buttons-pmic"`: test boot with `cpufreq=1 buttons=1` moved the
+  core group from row 4 to 6 (1900 MHz, loop 34 -> 49) and read the PM6125 power/volume keys.
+- `backlight { type = "dcs" }` works with boot args `backlight=1` (read-only probe of DSI 0x5e94000,
+  version 2.4) and `backlight=2` (sent brightness commands and restored 265 on run end; the
+  visible brightness change was not checked). Clocks are in `soc.dtsi`; SM6225 has no MDSS GDSC,
+  so `dispcc-mdss-gdscr = <0x0>` and the kernel skips that check when it is 0.
 
 Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
 
-- `features = <>`: no hardware feature is enabled in this package yet.
-- `backlight { type = "soft" }`: display backlight is a software dim; three clock offsets are
-  still missing in `soc.dtsi`.
-- Panel resolution, touch controller, fingerprint variant and other live-only values still need
-  checks against the live phone capture.
-- No native drivers yet for display/backlight, touch, buttons, thermal/cpufreq, storage, GPU,
-  radio, audio, camera, sensors or modem. Real ADB protocol / `adbd` is not implemented.
+- Touch driver: controller is identified (FocalTech FT3683G on SPI), but its HakiOS driver/clock,
+  pin and supply data is not filled in yet.
+- No native drivers yet for touch, thermal limits, storage, GPU, radio, audio, camera, sensors or
+  modem. Fingerprint variant and sensor details are still open. Real ADB protocol / `adbd` is not
+  implemented.
 
 ## Contents
 

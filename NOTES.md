@@ -1,8 +1,43 @@
 # zephyr port notes (working file)
 
 Repository: https://github.com/uzbforce/hakios-device-zephyr — contributions and rules are in
-`CONTRIBUTING.md` and `AGENTS.md`. Everything here is **draft** until the live phone says the same.
+`CONTRIBUTING.md` and `AGENTS.md`. Values checked against the live phone are listed below;
+anything not listed there is still draft until the phone says the same.
 Last changed: 2026-12-31.
+
+## Live capture (2026-12-31)
+
+Read-only capture from Android 17 build `CP2A.260605.016` (HyperOS OS4.0, kernel
+`5.15.211-android13-8-00052-g9233c33c5d42-ab16736911`, 4 GB SKU) with
+`workbench/capture_device.sh`. The raw dump stays under `firmware-extract/live/` and is never
+committed; only the facts below are copied here.
+
+- **Active panel:** `qcom,mdss_dsi_p19a_38_0e_0a_mp_video_dphy` (name `p19a 0e 0a video dphy`),
+  1080x2396, 120/90/60 Hz, video mode, DCS brightness 5..4095, init 265, inverted DBV (MSB first).
+  The earlier `new_p10` choice was wrong for this phone. SurfaceFlinger active mode 1080x2396@120.
+- **Touch:** FocalTech FT3683G on SPI (`spi@4a88000`, SE2, 50 MHz), live node `touch@0` under
+  `qupv3_se2_spi` with compatible list `"goodix,gt9916k", "goodix,brl-d", "focaltech,ft3683g"`
+  (multi-source node; the live input device is `fts_ts`, so FocalTech is the active driver).
+  Android loads `ft3683g_spi.ko` + `focaltech_fts.ko`. Reset GPIO 60, IRQ GPIO 102, IOVDD
+  GPIO 111, AVDD GPIO 35, `focaltech,display-coords = <0 0 0x437 0x95b>`, max 10 touches. The
+  Synaptics TCM I2C node (`i2c@4a88000`, address 0x20) is `status = "disabled"`;
+  `qcom,i2c-touch-active` there is misleading.
+- **Keys:** PM6125 power-on block at SPMI 0x008 and volume-up on PM6125 GPIO5, as drafted.
+- **RAM / memory map:** MemTotal 3,723,196 kB (4 GB SKU); live `cont_splash_region` is
+  `0x5c000000` + `0xf00000`; live `ramoops@48000000` is 0x200000 with record 0x40000, console
+  0x80000, pmsg 0x100000.
+- **GPU:** `Adreno610v2`; live frequencies 1260, 1114.8, 1025, 785, 600, 465, 320 MHz (max 1260,
+  min 320, governor `msm-adreno-tz`).
+- **CPU:** 8 cores, `/proc/cpuinfo` shows Implementer 0x51 part 0x801 (small, cpu 0-3) and
+  Implementer 0x41 part 0xd09 variant 0x1 (Cortex-A73, cpu 4-7); Features has no `atomics`.
+- **Clocks / backlight:** Linux `gcc-khaje.c` keeps `gcc_disp_ahb_clk` always on at 0x1700c
+  (0x17008 is camera AHB); `dispcc-khaje.c` has `disp_cc_mdss_ahb_clk` at 0x104c. **No MDSS GDSC**
+  exists in `gcc-khaje.c` or `dispcc-khaje.c`; `soc.dtsi` gives `dispcc-mdss-gdscr = <0x0>` and
+  the kernel's DCS backlight driver skips that check when the offset is 0.
+- **Firmware files seen:** `a610_zap.*`, `focaltech_ts_fw_sanxing*.bin`, `ft3610_p19a*.ini`,
+  `bdwlan.*`, `bd19*.bin`, `wlanmdsp.mbn`, `WCNSS_qcom_cfg.ini`, plus ADSP/CDSP/modem images.
+- **Fastboot:** product `zephyr`, current-slot `a`, unlocked, hw-revision 10000, SKU `p19a`.
+  The phone's build is newer (Android 17, kernel 5.15.211) than the OS4.0.4 stock package.
 
 ## Where the draft DTS came from
 
@@ -49,19 +84,19 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
 
 ## Discrepancies to settle with the live phone
 
-1. Panel resolution: device repo README/docs say 1080x2396; `docs/HARDWARE.md` says 1080x2280
-   (the 2280 figure is the td4330 panel from the shared overlay, not a p19a panel).
-2. Touch: `dtbo-21` selects `synaptics,tcm-i2c` at I2C 0x20; the kernel module list has both
-   `synaptics_tcm_ts.ko` and `focaltech_fts.ko`, and the Android tree docs mention FocalTech
-   FT3683G on SPI. Read `/proc/bus/input/devices` and the live overlay to know which one.
+1. Panel resolution: **resolved live 2026-12-31** — active panel is `p19a_38_0e_0a_mp`,
+   1080x2396 @120/90/60. The old `docs/HARDWARE.md` 1080x2280 figure was the td4330 panel.
+2. Touch: **resolved live 2026-12-31** — FocalTech FT3683G on SPI (SE2, `spi@4a88000`, input
+   `fts_ts`); the Synaptics TCM I2C node is disabled. See the live capture section.
 3. `small-cores` from `boards.py new` was `<0x1>` (wrong for khaje's MPIDR layout). The loader on
    branch `zephyr` now has `cores-per-cluster`; the package says `cores-per-cluster = <4>` and
    `small-cores = <0x0f>` (core numbers 0-3 are the A53s, 4-7 the A73s). `boards.py new` also
    learned the clustered layout (2026-12-30).
-4. RAM size and memory map: the base DTB has a placeholder `/memory`; ABL fills it. Live FDT
-   required for reserved-memory regions (including `wlan_msa_region@51900000` and the framebuffer).
-5. FB base/stride/format for `loader { fb-base = ... }`: only the live framebuffer or the
-   OpenCore dump (`opencore dump --root`) says it.
+4. RAM size and memory map: **live 2026-12-31** — MemTotal 3,723,196 kB (4 GB SKU); see the
+   live FDT for reserved-memory regions.
+5. FB base/stride/format for `loader { fb-base = ... }`: **live 2026-12-31** —
+   `cont_splash_region` is 0x5c000000 + 0xf00000; OpenCore dump `display.json` says 1080x2396,
+   density 450. The loader already finds the phone by this framebuffer.
 
 ## Verified on the phone (RAM boots, 2026-12-31)
 
@@ -98,6 +133,23 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
   build with no `hakios:` debug lines in the live log.
 - Kernel ARMv8.0 build flags: `XNU_CPU_FLAGS="-march=armv8-a -mtune=cortex-a73 -DHAKIOS_ARM_V80=1"`
   (must be exported for every kernel build; changing flags wipes `BUILD/obj`).
+
+## Live package, backlight, buttons, cpufreq (2026-12-31, tested on the phone)
+
+- `board.dts` now carries the live panel/backlight profile (`type = "dcs"`, video, 5..4095,
+  restore 265, 2 bytes MSB first), confirmed keys, and features `cpufreq-epss` + `buttons-pmic`.
+- `soc.dtsi` has `gcc-disp-ahb-cbcr = <0x1700c>`, `dispcc-mdss-ahb-cbcr = <0x104c>` and
+  `dispcc-mdss-gdscr = <0x0>` (no MDSS GDSC on SM6225). Kernel change
+  `drivers/board/backlight.c`: skip the GDSC power-on check when the offset is 0.
+- RAM test boot 1 (`backlight=1 buttons=1 cpufreq=1`, log `logs/live-probe-1.txt`): board printed
+  `cpufreq-epss buttons-pmic`; cpufreq group 0 moved row 4 -> 6 at 1900 MHz and a loop went 34 -> 49;
+  buttons read PMIC arbiter version 0x50010000, found the PM6125 power-on block and GPIO5, and
+  logged key events; `backlight=1` found DSI controller 0x5e94000 version 2.4, ctrl 0x1f7
+  (on, video, command) — read-only probe, no writes.
+- RAM test boot 2 (`backlight=2`, log `logs/live-probe-2.txt`): driver reported the panel's
+  brightness range and sent commands with no `NOT SENT` error; at run end it sent the restore
+  brightness 265. The screen brightness change itself was not visually checked.
+- Normal boot args were restored after both tests (`otg=3`, no test args).
 
 ## USB host / OTG keyboard (2026-12-31, works on the phone)
 

@@ -10,12 +10,11 @@
 	// the feature "display-scan". The addresses are in the tree; the offsets are not -- they are in Linux's
 	// clock drivers for the SoC (gcc-khaje.c, dispcc-khaje.c).
 	clocks {
-		gcc = <0x01400000>;             // clock-controller@1400000 (qcom,khaje-gcc); the only key of this section
-		                                // that the part drivers need
-		// gcc-disp-ahb-cbcr = <0x...>; // TO FILL IN: gcc_disp_ahb_clk: its .halt_reg
+		gcc = <0x01400000>;             // clock-controller@1400000 (qcom,khaje-gcc)
+		gcc-disp-ahb-cbcr = <0x1700c>;  // gcc_disp_ahb_clk: Linux gcc-khaje.c keeps it always on at 0x1700c (with 0x17008 = camera AHB)
 		dispcc = <0x05f00000>;          // clock-controller@5f00000 (qcom,khaje-dispcc)
-		// dispcc-mdss-gdscr = <0x...>; // TO FILL IN: the display block's power switch (mdss_core_gdsc): its .gdscr
-		// dispcc-mdss-ahb-cbcr = <0x...>; // TO FILL IN: disp_cc_mdss_ahb_clk
+		dispcc-mdss-gdscr = <0x0>;      // SM6225/khaje has no MDSS GDSC in dispcc-khaje.c; 0 = none, the driver skips that check
+		dispcc-mdss-ahb-cbcr = <0x104c>; // disp_cc_mdss_ahb_clk: its .halt_reg
 	};
 
 	display {

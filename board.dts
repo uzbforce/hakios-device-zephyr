@@ -1,32 +1,32 @@
 /dts-v1/;
 
-// Xiaomi Redmi Note 17 4G (zephyr, p19a). From the live device tree (android.dts), 2026-12-30.
-// Board renamed from OpenCore's dump name (ro.product.vendor.device=mivendor) to the phone's name, zephyr.
-// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+// Xiaomi Redmi Note 17 4G (zephyr, p19a). Checked against the live phone tree (firmware-extract/live/live.dts,
+// 2026-12-31, Android 17 build CP2A.260605.016) with `tools/boards.py compare zephyr --dts ... --panel
+// qcom,mdss_dsi_p19a_38_0e_0a_mp_video_dphy`. Every value here is still to be checked again after a stock update
+// (Documentation/porting.md).
 / {
 	name = "zephyr";                      // what the loader puts in /chosen/darwin-board
 	description = "Xiaomi Redmi Note 17 4G";
 	soc = "sm6225";
 
-	// Nothing yet: a feature is listed once its driver has been seen to work on this board
-	// (Documentation/porting.md goes through them in the order to try).
-	features = <>;
+	// A feature is listed once its driver has been seen to work on this board, or can be tried next
+	// (Documentation/porting.md goes through them in the order to try). Each starts only with its boot argument.
+	features = "cpufreq-epss", "buttons-pmic";
 
-	// The panel: qcom,mdss_dsi_p19a_38_0e_0a_mp_video_dphy ("p19a 0e 0a video dphy")
+	// Live panel: qcom,mdss_dsi_p19a_38_0e_0a_mp_video_dphy ("p19a 0e 0a video dphy"), 1080x2396,
+	// 120 Hz (also 90 and 60), video mode, DCS brightness 5..4095, init 265, inverted DBV (MSB first).
 	backlight {
-		type = "soft";                 // HakiOS OpenCore: "dcs" once soc.dtsi has gcc-disp-ahb-cbcr, dispcc-mdss-gdscr, dispcc-mdss-ahb-cbcr
-		// what the panel's node says, for then:
-		// type = "dcs";
-		// panel-mode = "video";
-		// min = <5>;
-		// max = <4095>;
-		// restore = <265>;
-		// bytes = <2>;
-		// byte-order = "msb-first";
+		type = "dcs";
+		panel-mode = "video";
+		min = <5>;
+		max = <4095>;
+		restore = <265>;
+		bytes = <2>;
+		byte-order = "msb-first";
 	};
 
 	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
-	// peripheral's registers.
+	// peripheral's registers. Both confirmed in the live tree (PM6125 power-on@800, vol_up on GPIO5).
 	buttons {
 		pon = <0x008>;
 		pon-name = "the PM6125's power-on block";
@@ -34,14 +34,17 @@
 		volume-up-name = "GPIO5 of the PM6125";
 	};
 
-	// The touch controller's wiring, for a feature "touch-...": its reset and its interrupt are from the tree, and the serial engine it is on;
-	// the engine's clocks and votes, the bus's pins and the supplies are yours to fill in
-	// (arch/arm64/boot/dts/_template/board.dts says where each is).
+	// Touch: FocalTech FT3683G on SPI SE2 (spi@4a88000, 50 MHz). The live node is touch@0 under
+	// qupv3_se2_spi (compatible includes "focaltech,ft3683g"); Android uses ft3683g_spi.ko and the
+	// input device is fts_ts. The Synaptics TCM node on i2c@4a88000 is disabled in the live tree.
+	// Wiring from the live node: reset GPIO 60, interrupt GPIO 102, iovdd GPIO 111, avdd GPIO 35,
+	// focaltech,display-coords = <0 0 0x437 0x95b>. The HakiOS FocalTech SPI driver (feature
+	// "touch-ft3658u") still needs its clock/vote, bus-pin and supply values filled in here before it
+	// can be listed (arch/arm64/boot/dts/_template/board.dts says where each is).
 	// touch {
 		// serial-engine = <0x04a88000>;
 		// interrupt = <102>;
 		// reset = <60>;
-		// coordinates = <17280 38336>;
 	// };
 
 	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
@@ -50,12 +53,12 @@
 	};
 
 	loader {
-		fb-base = <0x5C000000>;       // the device tree's splash region
+		fb-base = <0x5C000000>;       // the live tree's cont_splash_region: base 0x5c000000, size 0xf00000
 		log-other-cpu;                // write the kernel's progress (heartbeat, log) every 2 s while it starts
 		// ramoops@48000000 in /reserved-memory (base, size, record-size, console-size, pmsg-size): with no
 		// logdump partition the loader keeps its log, and the kernel's, in the two dmesg zones; Android's
 		// pstore (/sys/fs/pstore/dmesg-ramoops-0 and -1) has them after the reset
-		ramoops = <0x48000000 0x00200000 0x00040000 0x00080000 0x00100000>;
+		ramoops = <0x48000000 0x00200000 0x00040000 0x00080000 0x00100000>; // live ramoops@48000000
 	};
 
 	boot {
