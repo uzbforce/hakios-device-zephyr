@@ -11,7 +11,7 @@
 | Package | `zephyr` (`name = "zephyr"`, `soc = "sm6225"`) |
 | Kernel | [`uzbforce/hxnu-mainline-kernel`](https://github.com/uzbforce/hxnu-mainline-kernel), branch `zephyr` |
 | Workspace | [`uzbforce/hakios-zephyr`](https://github.com/uzbforce/hakios-zephyr) |
-| State | **In use for RAM boots.** The phone boots this package with the `zephyr` kernel to the OpenCore menu and shell on one Cortex-A73. Board data was checked against the live phone on 2026-12-31. |
+| State | **In use for RAM boots.** The phone boots this package with the `zephyr` kernel to the OpenCore menu and shell on one Cortex-A73; touch is enabled in the normal image (`touchscreen=1`). Board data was checked against the live phone on 2026-12-31 and touch was verified on 2027-01-01. |
 
 ## What this repository is
 
@@ -23,7 +23,7 @@ The package is read by the HakiOS kernel tools (`tools/device.py`, `tools/boards
 build uses it to make one board table and one loader table, and the loader picks the `zephyr` row
 at boot by the phone's name.
 
-## Current state (2026-12-31)
+## Current state (2027-01-01)
 
 Verified on the phone with RAM-only `fastboot boot`:
 
@@ -38,8 +38,14 @@ Verified on the phone with RAM-only `fastboot boot`:
   2323. Host helper: workspace `workbench/usbdebug.sh`. This is not the Android ADB protocol.
 - Live capture (2026-12-31) confirmed the active panel `p19a_38_0e_0a_mp` (1080x2396 @120/90/60),
   FocalTech FT3683G touch on SPI SE2, Adreno 610 v2, 4 GB RAM, and the drafted keys and framebuffer.
-- `features = "cpufreq-epss", "buttons-pmic"`: test boot with `cpufreq=1 buttons=1` moved the
-  core group from row 4 to 6 (1900 MHz, loop 34 -> 49) and read the PM6125 power/volume keys.
+- `features = "cpufreq-epss", "buttons-pmic", "touch-ft3683g"`: test boot with
+  `cpufreq=1 buttons=1` moved the core group from row 4 to 6 (1900 MHz, loop 34 -> 49) and read
+  the PM6125 power/volume keys.
+- `touch-ft3683g` works with `touchscreen=1` (now in the normal boot args): the driver powers
+  GPIO111 (IOVDD) and GPIO35 (AVDD), configures GENI SPI SE2 at 9.6 MHz, reads FT3683G ID
+  `0x5572` firmware `0x33`, and posts touches to `/dev/hakios-touch`. The final RAM test boot
+  decoded five touch-down events with no rejected reports; the shell's `input` command reads
+  that device.
 - `backlight { type = "dcs" }` works with boot args `backlight=1` (read-only probe of DSI 0x5e94000,
   version 2.4) and `backlight=2` (sent brightness commands and restored 265 on run end; the
   visible brightness change was not checked). Clocks are in `soc.dtsi`; SM6225 has no MDSS GDSC,
@@ -47,9 +53,7 @@ Verified on the phone with RAM-only `fastboot boot`:
 
 Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
 
-- Touch driver: controller is identified (FocalTech FT3683G on SPI), but its HakiOS driver/clock,
-  pin and supply data is not filled in yet.
-- No native drivers yet for touch, thermal limits, storage, GPU, radio, audio, camera, sensors or
+- No native drivers yet for thermal limits, storage, GPU, radio, audio, camera, sensors or
   modem. Fingerprint variant and sensor details are still open. Real ADB protocol / `adbd` is not
   implemented.
 

@@ -3,7 +3,7 @@
 Repository: https://github.com/uzbforce/hakios-device-zephyr — contributions and rules are in
 `CONTRIBUTING.md` and `AGENTS.md`. Values checked against the live phone are listed below;
 anything not listed there is still draft until the phone says the same.
-Last changed: 2026-12-31.
+Last changed: 2027-01-01.
 
 ## Live capture (2026-12-31)
 
@@ -87,7 +87,8 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
 1. Panel resolution: **resolved live 2026-12-31** — active panel is `p19a_38_0e_0a_mp`,
    1080x2396 @120/90/60. The old `docs/HARDWARE.md` 1080x2280 figure was the td4330 panel.
 2. Touch: **resolved live 2026-12-31** — FocalTech FT3683G on SPI (SE2, `spi@4a88000`, input
-   `fts_ts`); the Synaptics TCM I2C node is disabled. See the live capture section.
+   `fts_ts`); the Synaptics TCM I2C node is disabled. **Driver verified 2027-01-01** with
+   `touchscreen=1`; see the verified section. See the live capture section.
 3. `small-cores` from `boards.py new` was `<0x1>` (wrong for khaje's MPIDR layout). The loader on
    branch `zephyr` now has `cores-per-cluster`; the package says `cores-per-cluster = <4>` and
    `small-cores = <0x0f>` (core numbers 0-3 are the A53s, 4-7 the A73s). `boards.py new` also
@@ -98,7 +99,19 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
    `cont_splash_region` is 0x5c000000 + 0xf00000; OpenCore dump `display.json` says 1080x2396,
    density 450. The loader already finds the phone by this framebuffer.
 
-## Verified on the phone (RAM boots, 2026-12-31)
+## Verified on the phone (RAM boots, 2026-12-31 – 2027-01-01)
+
+- Touch (2027-01-01): `touch-ft3683g` enabled with `touchscreen=1` in the normal boot args. The
+  look-only boot (`touchscreen=-1`) read the clock and pin state; the full boot logged
+  `FT3683G ID 0x5572`, firmware `0x33`, `actual SPI 9600000 Hz`, and `touchscreen ready,
+  1079x2395, ten contacts`. The final test boot decoded five touch-down events with no rejected
+  reports. Command: `kernel/build.sh -j8`, `tools/opencore.sh validate/pack`, then RAM boot
+  `fastboot boot boot/opencore/out/mivendor/boot.img` with test args
+  `touchscreen=1 fts_trace=1 loader_return_after=35 return_fast=1`; local log
+  `logs/touch-run4-raw.txt`. Khaje's GPIO111 has the EGPIO-present bit (11), so `tlmm.h` sets
+  the enable bit (12) when present. FT3683G reports use the vendor `pv2` layout: 4-byte header,
+  8-byte touch records, and 16-bit coordinates in 1/16-pixel units. The shell's `input`
+  command reads `/dev/hakios-touch`; the touch program itself was not run in this check.
 
 - Loader runs on the A53 core 0 and starts the kernel on the A73 core `0x100` (MPIDR 0x80000100)
   with `cpus=1`; 16K pages work on the A73.

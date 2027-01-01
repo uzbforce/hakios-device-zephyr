@@ -23,11 +23,15 @@
 	};
 
 	// The SoC's own pins (TLMM), for the part drivers that drive them: the touch controllers', the speaker
-	// amplifier's, the haptic motor's, the cameras'.
+	// amplifier's, the haptic motor's, the cameras'. The controller's node is pinctrl@400000
+	// (qcom,khaje-pinctrl), reg <0x400000 0xc00000>. Its pins are in three tiles: Linux pinctrl-khaje.c's
+	// WEST (0x100000), SOUTH (0x500000) and EAST (0x900000); the ranges below are its PINGROUP table's.
 	pins {
-		tlmm = <0x0a7c0000>;            // where GPIO 0's registers are; GPIO n's are 0x1000 n further. The pin
-		                                // controller's node (qcom,khaje-pinctrl): in Linux's trees its reg; in
-		                                // the vendor's, whose reg is the whole 16 MiB block, 0x100000 above it
+		tlmm = <0x00400000>;            // the controller's base: a pin's registers are tlmm + tile offset + 0x1000 n
+		tiles = <
+			0x00100000 0 7 12 17 65 71 80 86 89 89 92 97
+			0x00500000 72 79 98 112
+			0x00900000 8 11 18 64 87 88 90 91>;
 	};
 
 	// The PMIC arbiter (qcom,spmi-pmic-arb), by its reg-names: for the features "buttons-pmic",
