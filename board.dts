@@ -25,6 +25,14 @@
 		byte-order = "msb-first";
 	};
 
+	// Thermal limiter (Documentation/thermal.md): TSENS at 0x04411000 (soc.dtsi), OSM cpufreq groups
+	// 4 + 4 cores (soc.dtsi). The slowest rows to hold back to: 1000 MHz for the silver group (first
+	// row at or above it is 1190.4 MHz) and 1100 MHz for the gold group (first row 1344 MHz), from
+	// Android's scaling_available_frequencies on this phone (2027-01-01).
+	thermal {
+		floor-mhz = <1000 1100>;
+	};
+
 	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
 	// peripheral's registers. Both confirmed in the live tree (PM6125 power-on@800, vol_up on GPIO5).
 	buttons {

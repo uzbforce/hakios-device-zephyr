@@ -111,7 +111,17 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
   `logs/touch-run4-raw.txt`. Khaje's GPIO111 has the EGPIO-present bit (11), so `tlmm.h` sets
   the enable bit (12) when present. FT3683G reports use the vendor `pv2` layout: 4-byte header,
   8-byte touch records, and 16-bit coordinates in 1/16-pixel units. The shell's `input`
-  command reads `/dev/hakios-touch`; the touch program itself was not run in this check.
+  command reads   `/dev/hakios-touch`; the touch program itself was not run in this check.
+- Thermal (2027-01-01): `thermal { floor-mhz = <1000 1100>; }` added to `board.dts`; TSENS at
+  `0x04411000` and OSM cpufreq groups were already in `soc.dtsi`. `thermal=1` RAM boot logged
+  `thermal: zephyr: trip 70.0 C, clear 62.0 C, critical 95.0 C; the groups at rows 4 0, floors
+  3 0 (thermal=1: looking only)` and hottest `30.7–31.1 C` over 40 s; Android's hottest zone just
+  before the test was `cpu-1-3` at `31.1 C`. `thermal=2` run with
+  `cpufreq=1 th_trip=250 th_clear=200` logged group 0 row `4 -> 6` (1900 MHz), held back 3 of 3
+  (rows `5 -> 4 -> 3`), and `thermal: at the run's end: the groups back at rows 6 0`. Commands:
+  `kernel/build.sh -j8`, `tools/opencore.sh validate/pack`, `fastboot boot` with
+  `loader_return_after=35 return_fast=1`; local logs `logs/thermal-run1-raw.txt`,
+  `logs/thermal-run2-raw.txt`. Normal `thermal=0` args restored and `boot.img` repacked.
 
 - Loader runs on the A53 core 0 and starts the kernel on the A73 core `0x100` (MPIDR 0x80000100)
   with `cpus=1`; 16K pages work on the A73.

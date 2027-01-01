@@ -46,6 +46,11 @@ Verified on the phone with RAM-only `fastboot boot`:
   `0x5572` firmware `0x33`, and posts touches to `/dev/hakios-touch`. The final RAM test boot
   decoded five touch-down events with no rejected reports; the shell's `input` command reads
   that device.
+- Thermal works with `thermal=1` and `thermal=2`: `thermal=1` read TSENS hottest `30.7–31.1 C`,
+  matching Android's hottest zone `cpu-1-3` (`31.1 C`) just before the test. A `thermal=2` test
+  with `cpufreq=1 th_trip=250 th_clear=200` raised group 0 row 4 -> 6 (1900 MHz), held back rows
+  5 -> 4 -> 3 (3 of 3) and restored rows 6 0 at run end. The board `thermal { floor-mhz = <1000 1100>; }`
+  is in `board.dts`; normal boot args keep `thermal=0`.
 - `backlight { type = "dcs" }` works with boot args `backlight=1` (read-only probe of DSI 0x5e94000,
   version 2.4) and `backlight=2` (sent brightness commands and restored 265 on run end; the
   visible brightness change was not checked). Clocks are in `soc.dtsi`; SM6225 has no MDSS GDSC,
@@ -53,9 +58,8 @@ Verified on the phone with RAM-only `fastboot boot`:
 
 Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
 
-- No native drivers yet for thermal limits, storage, GPU, radio, audio, camera, sensors or
-  modem. Fingerprint variant and sensor details are still open. Real ADB protocol / `adbd` is not
-  implemented.
+- No native drivers yet for storage, GPU, radio, audio, camera, sensors or modem. Fingerprint
+  variant and sensor details are still open. Real ADB protocol / `adbd` is not implemented.
 
 ## Contents
 
