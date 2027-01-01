@@ -55,10 +55,15 @@ Verified on the phone with RAM-only `fastboot boot`:
   version 2.4) and `backlight=2` (sent brightness commands and restored 265 on run end; the
   visible brightness change was not checked). Clocks are in `soc.dtsi`; SM6225 has no MDSS GDSC,
   so `dispcc-mdss-gdscr = <0x0>` and the kernel skips that check when it is 0.
+- UFS native reads work with `ufs=2 ufs_native=1 ufs_native_check=1`: the kernel's own UFS
+  driver reads through the loader and compares every byte against the loader's UFS path. A RAM
+  test boot checked 37 spans, 481,501,184 bytes with 0 `NOT THE SAME` and 0 failed reads; the
+  native driver did 1,854 reads with 0 errors. The fixes map UEFI's command descriptor page and
+  give the loader's live log read-back its own buffer. Normal boot args keep UFS off.
 
 Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
 
-- No native drivers yet for storage, GPU, radio, audio, camera, sensors or modem. Fingerprint
+- No native drivers yet for GPU, radio, audio, camera, sensors or modem. Fingerprint
   variant and sensor details are still open. Real ADB protocol / `adbd` is not implemented.
 
 ## Contents

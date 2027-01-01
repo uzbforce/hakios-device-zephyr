@@ -231,3 +231,19 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
   and shell output, TCP `ls /`, `echo FINAL_SHELL_OK` and `ps` returned correct console output;
   quiet build had 0 `usbdev: event` lines. This is an ADB-like console channel, not the ADB
   protocol. Normal boot args in `config.plist` were restored to `... bootcpu=4 otg=3`.
+
+## UFS native reads (2027-01-01, works on the phone)
+
+- The kernel's own UFS host driver (`drivers/board/ufshc.c`) reads storage through the loader's
+  UFS block service and compares each span with the loader's read path. Test boot args:
+  `ufs=2 ufs_native=1 ufs_native_check=1 loader_return_after=120 return_fast=1`.
+- Run 3 showed the native driver could read UFS after mapping UEFI's slot-0 command descriptor
+  page (UCD at `0xffffc000`, one 16K page before the UTRL page at `0xffff0000`) separately.
+  Runs 3-5 then failed at 4 MiB loader chunk boundaries: the loader's live log read-back used
+  the same `block_buffer` as the block service and overwrote it while the kernel copied a read.
+  `logstore.c` now uses a separate 64 KiB `log_check_buffer` and chunked read-back.
+- Run 6 (fresh loader and kernel, `logs/ufs-run6-raw.txt`) passed: `ufs: native check done:
+  37 spans, 481501184 bytes, 0 NOT THE SAME, 0 failed reads; through the loader 5127 ms,
+  through this kernel's own driver 1819 ms`. Native stats: 1,854 reads, 0 errors, 481,525,760
+  bytes; list switched in/out 38 times. Normal boot args were restored (`ufs` test args removed)
+  and `boot.img` repacked.
