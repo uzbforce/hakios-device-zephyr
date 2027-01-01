@@ -11,7 +11,7 @@
 
 	// A feature is listed once its driver has been seen to work on this board, or can be tried next
 	// (Documentation/porting.md goes through them in the order to try). Each starts only with its boot argument.
-	features = "cpufreq-epss", "buttons-pmic", "touch-ft3683g";
+	features = "cpufreq-epss", "buttons-pmic", "touch-ft3683g", "gpu-a610v2";
 
 	// Live panel: qcom,mdss_dsi_p19a_38_0e_0a_mp_video_dphy ("p19a 0e 0a video dphy"), 1080x2396,
 	// 120 Hz (also 90 and 60), video mode, DCS brightness 5..4095, init 265, inverted DBV (MSB first).
@@ -23,6 +23,20 @@
 		restore = <265>;
 		bytes = <2>;
 		byte-order = "msb-first";
+	};
+
+	// GPU: Adreno 610 v2 (qcom,chipid 0x6010001, "Adreno610v2"). Pre-GMU A6xx layout; no gmu, cx_misc
+	// or rscc in soc.dtsi adreno { }. Frequencies from live gpu_available_frequencies; the core starts
+	// at 300 MHz (gpu_mhz=600 selects 600). gmem-kb is bengal's 128K + 4K. The zap shader's reserved
+	// memory is gpu_region@55615000 (live DTS, 0x2000). No speed levels: SM6225 does not vote GX corners.
+	gpu {
+		model = "Adreno 610 v2";
+		chip-id = <0x06010001>;
+		firmware = "fw";
+		gmem-kb = <132>;
+		zap-region = <0x55615000>;
+		speeds-khz = <320000 465000 600000 785000 1025000 1114800 1260000>;
+		default-speed = <3>;
 	};
 
 	// Thermal limiter (Documentation/thermal.md): TSENS at 0x04411000 (soc.dtsi), OSM cpufreq groups

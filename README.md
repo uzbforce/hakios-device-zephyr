@@ -60,11 +60,18 @@ Verified on the phone with RAM-only `fastboot boot`:
   test boot checked 37 spans, 481,501,184 bytes with 0 `NOT THE SAME` and 0 failed reads; the
   native driver did 1,854 reads with 0 errors. The fixes map UEFI's command descriptor page and
   give the loader's live log read-back its own buffer. Normal boot args keep UFS off.
+- GPU Adreno 610 v2 bring-up works with `gpu=1` and the phone's firmware (`a610_zap.mdt`,
+  `a610_zap.b02`, `a630_sqe.fw`) in the RAM disk's `/fw/`: `powered: RBBM_STATUS 0x1, gfx3d
+  300 MHz`, zap shader loaded through TrustZone, SMMU stage-1 translations, CP `ME_INIT`,
+  `SET_SECURE_MODE 0` and fence word `0xa6100001` written through the SMMU, then the GPU is
+  stopped again (`logs/gpu-a610-run5-raw.txt`). No Metal/window acceleration yet.
 
 Not verified or not done yet (see the workspace `docs/PORTING_STATUS.md` gap register):
 
-- No native drivers yet for GPU, radio, audio, camera, sensors or modem. Fingerprint
-  variant and sensor details are still open. Real ADB protocol / `adbd` is not implemented.
+- The GPU driver only runs the bring-up self-test and stops the GPU again; Metal/window
+  acceleration is not implemented. No native drivers yet for radio, audio, camera, sensors or
+  modem. Fingerprint variant and sensor details are still open. Real ADB protocol / `adbd` is not
+  implemented.
 
 ## Contents
 

@@ -79,6 +79,15 @@
 		// swr-tx-slew = <0x...>;       // TO FILL IN: each pin's field in that slew register (the vendor's pinctrl-lpi.c)
 	// };
 
+	// The Adreno's blocks, for the feature "gpu-a610v2". Khaje's GPU is the pre-GMU A6xx layout:
+	// the 3D core, its clock controller and its own SMMU. It has no GMU, cx_misc, rscc or pdc.
+	// What differs from one phone to the next -- chip, speeds, zap region -- is the board's gpu { }.
+	adreno {
+		gpu = <0x05900000>;             // qcom,kgsl-3d0, reg "kgsl_3d0_reg_memory"
+		gpucc = <0x05990000>;           // clock-controller@5990000 (qcom,khaje-gpucc)
+		smmu = <0x059a0000>;            // kgsl-smmu@0x59a0000 (qcom,qsmmu-v500)
+	};
+
 	// What the loader (arch/arm64/boot/) tells the kernel of the machine, for boards with a loader { } section.
 	platform {
 		io-base = <0x00400000>;      // HakiOS OpenCore: the window of the Snapdragon ports; check it

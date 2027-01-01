@@ -232,6 +232,23 @@ whatever overlay the phone actually uses, then re-run `boards.py new --panel <li
   quiet build had 0 `usbdev: event` lines. This is an ADB-like console channel, not the ADB
   protocol. Normal boot args in `config.plist` were restored to `... bootcpu=4 otg=3`.
 
+## GPU Adreno 610 v2 bring-up (2027-01-01, works on the phone)
+
+- `board.dts` now has feature `gpu-a610v2` and a `gpu { }` section (`model = "Adreno 610 v2"`,
+  `chip-id = <0x06010001>`, `firmware = "fw"`, `gmem-kb = <132>`, `zap-region = <0x55615000>`,
+  7 live speeds, default 300 MHz); `soc.dtsi` has `adreno { gpu = <0x05900000>; gpucc =
+  <0x05990000>; smmu = <0x059a0000>; }`. No GMU/cx_misc/rscc on this pre-GMU layout.
+- Test boot args `... gpu=1 loader_return_after=60 return_fast=1` with a RAM root disk carrying
+  the phone's `/fw/a610_zap.mdt`, `/fw/a610_zap.b02` and `/fw/a630_sqe.fw`.
+- Run 5 (`logs/gpu-a610-run5-raw.txt`): `powered: RBBM_STATUS 0x1, gfx3d 300 MHz`, `zap shader
+  loaded through TrustZone (region 0x55615000, 4096 bytes)`, SMMU stage-1 with `TTBR0
+  00000000856ac000 SCTLR 0x167 TCR 0x802020 TCR2 0x38061 CBAR 0x1f300`, `CP up: ME_INIT,
+  SET_SECURE_MODE 0, fence word 0xa6100001 written through the SMMU`, `GPU STARTED`, then
+  `stopped again after the self-test`. The earlier failure at `FAR 0xf0000000 FSR 0x402` was a
+  translation fault from the Topaz SMMU register values; Sapphire's A610 values (`CBAR0 0x1f300`,
+  `TCR 0x802020`, `TCR2 0x38001`, `MAIR0 0xf404ff44`, `SCTLR 0x1167`, PTE `nG`) fixed it.
+- No Metal/window acceleration yet; normal boot args do not include `gpu=1`.
+
 ## UFS native reads (2027-01-01, works on the phone)
 
 - The kernel's own UFS host driver (`drivers/board/ufshc.c`) reads storage through the loader's
