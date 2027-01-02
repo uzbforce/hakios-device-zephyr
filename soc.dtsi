@@ -20,6 +20,13 @@
 	display {
 		dsi0 = <0x05e94000>;            // the first DSI controller (cell-index 0), reg "dsi_ctrl"
 		intf1 = <0x05e6b800>;           // optional, for "display-scan": the same node's reg "mdp_intf_base"
+		// optional, for frames shown by address (board: screen { flip-region }): the source pipe the firmware scans its
+		// framebuffer out through (mdss_mdp at 0x05e00000; live qcom,sde-sspp-off = <0x5000 0x25000>: sspp_vig0 is
+		// 0x05e05000), its bit in the control path's CTL_FLUSH (DPU: SSPP_VIG0 = bit 0), and that control path
+		// (live qcom,sde-ctl-off = <0x2000>: ctl0 at 0x05e02000)
+		scanout-pipe = <0x05e05000>;
+		scanout-flush-bit = <0>;
+		ctl0 = <0x05e02000>;
 	};
 
 	// The SoC's own pins (TLMM), for the part drivers that drive them: the touch controllers', the speaker
